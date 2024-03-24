@@ -30,7 +30,7 @@ The easiest way to understand how a filesystem rule functions is this: if the ap
 
 Filesystem rules are additionally allowed to use *file patterns* to limit their scope to a subset of files in the origin directory instead of acting on the entire directory. A filesystem rule that uses one or more file patterns would only redirect filesystem operations from the origin directory to the target directory if their names match any of the defined file patterns.
 
-As an example, let's begin with the filesystem hierarchy shown below.
+As an example, we begin with the filesystem hierarchy shown below.
 
 ![Example filesystem hierarchy](images/home-concepts-example-real-hierarchy.svg)
 
