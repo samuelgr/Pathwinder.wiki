@@ -30,11 +30,13 @@ The easiest way to understand how a filesystem rule functions is this: if the ap
 
 Filesystem rules are additionally allowed to use *file patterns* to limit their scope to a subset of files in the origin directory instead of acting on the entire directory. A filesystem rule that uses one or more file patterns would only redirect filesystem operations from the origin directory to the target directory if their names match any of the defined file patterns.
 
-As an example, we begin with the filesystem hierarchy shown below.
+### Illustrative Example
+
+We begin with the filesystem hierarchy shown below.
 
 ![Example filesystem hierarchy](images/home-concepts-example-real-hierarchy.svg)
 
-The application is located at `C:\App.exe`. Suppose we use Pathwinder, and we define a filesystem rule as follows.
+The application is located at C:\MyApp\App.exe. Suppose we use Pathwinder, and we define a filesystem rule as follows.
  - **Origin directory** = C:\MyApp\DataSubdir (note that this directory does not need to exist)
  - **Target directory** = C:\MyDataFolder
 
@@ -52,6 +54,6 @@ To illustrate the role of file patterns defined as part of filesystem rules, sup
 
 The application's view of the filesystem is as below.
 
-![](images/home-concepts-example-txt-file-pattern.svg)
+![Example application view with a filesystem rule that uses a file pattern](images/home-concepts-example-txt-file-pattern.svg)
 
 In this case, the filesystem rule only acts on files that match the file pattern. As a result, Pathwinder only presents TextFile.txt to the application as being located in C:\MyApp\DataSubdir.
