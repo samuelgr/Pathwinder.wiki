@@ -13,8 +13,8 @@ Pathwinder supports all of the 32-bit (x86) and 64-bit (x64) Windows application
  - Overlay the partial or complete contents of one directory onto another
 
 Applications are presented with a consistent view of the filesystem regardless of the type of filesystem requests they make, including:
- - Direct requests for a specific file by name (for example, "open the file C:\SomeDirectory\File.txt")
- - Enumeration of directory contents (for example, "list all the files that are present in C:\SomeDirectory")
+ - Direct requests for a specific file by name (for example, *open the file C:\SomeDirectory\File.txt*)
+ - Enumeration of directory contents (for example, *list all the files that are present in C:\SomeDirectory*)
 
 All of Pathwinder's functionality is configurable via a configuration file. Because Pathwinder hooks low-level Windows system calls, the affected application is not aware of the changes Pathwinder is making.
 
@@ -26,6 +26,32 @@ As a hook module, Pathwinder is subject to the same limitations as Hookshot. Pat
 
 Pathwinder uses *filesystem rules*, which are defined in a configuration file, to know how and when it should redirect a file operation from one location to another. Filesystem rules themselves are identified by name and defined using an *origin directory*, a *target directory*, and an optional set of *file patterns*.
 
-The easiest way to understand how a filesystem rule functions is this: if the application issues a file operation for a path that is located in the *origin directory* then the file operation is redirected to the *target directory*. Subdirectory paths are also supported. The term *origin directory* refers to the point of origin, or the source location, of a possible redirection, and the term *target directory* accordingly refers to the destination location of a possible redirection. File accesses issued by an application are checked against origin directories and, if they match, they are redirected to the equivalent hierarchy location rooted at the target directory.
+The easiest way to understand how a filesystem rule functions is this: if the application issues a file operation for a path that is located in the *origin directory* then the file operation is redirected to the *target directory*. The term *origin directory* refers to the point of origin, or the source location, of a possible redirection, and the term *target directory* accordingly refers to the destination location of a possible redirection. File accesses issued by an application are checked against origin directories and, if they match, they are redirected to the equivalent hierarchy location rooted at the target directory.
 
 Filesystem rules are additionally allowed to use *file patterns* to limit their scope to a subset of files in the origin directory instead of acting on the entire directory. A filesystem rule that uses one or more file patterns would only redirect filesystem operations from the origin directory to the target directory if their names match any of the defined file patterns.
+
+As an example, let's begin with the filesystem hierarchy shown below.
+
+![Example filesystem hierarchy](images/home-concepts-example-real-hierarchy.svg)
+
+The application is located at `C:\App.exe`. Suppose we use Pathwinder, and we define a filesystem rule as follows.
+ - **Origin directory** = C:\MyApp\DataSubdir (note that this directory does not need to exist)
+ - **Target directory** = C:\MyDataFolder
+
+When executed with this configuration, the application's view of the filesystem, *which is an illusion created by Pathwinder*, is as shown below.
+
+![Example application view with a filesystem rule](images/home-concepts-example-no-file-pattern.svg)
+
+Here, the *entire contents* of C:\MyDataFolder are presented to the application as existing in C:\MyApp\DataSubdir. The application can still access the same files inside C:\MyDataFolder (Pathwinder does not hide the target-side files).
+
+To illustrate the role of file patterns defined as part of filesystem rules, suppose we revisit the same filesystem hierarchy but change the filesystem rule configuration slightly:
+
+ - **Origin directory** = C:\MyApp\DataSubdir
+ - **Target directory** = C:\MyDataFolder
+ - **File pattern** = \*.txt
+
+The application's view of the filesystem is as below.
+
+![](images/home-concepts-example-txt-file-pattern.svg)
+
+In this case, the filesystem rule only acts on files that match the file pattern. As a result, Pathwinder only presents TextFile.txt to the application as being located in C:\MyApp\DataSubdir.
