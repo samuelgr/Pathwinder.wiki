@@ -196,6 +196,10 @@ Supported domains are as follows.
    - `%BUILTIN::PathwinderCompleteFilename%` returns the complete filename of the Pathwinder DLL, "C:\Directory\Pathwinder.HookModule.64.dll" for example.
    - `%BUILTIN::PathwinderBaseName%` returns just the filename part of the Pathwinder DLL, "Pathwinder.HookModule.64.dll" for example.
    - `%BUILTIN::PathwinderDirectoryName%` returns the directory in which the Pathwinder DLL is located without a trailing backslash, "C:\Directory" for example.
+   - `%BUILTIN::NetBiosHostname%` returns the NetBIOS hostname of the current machine.
+   - `%BUILTIN::DnsHostname%` returns the DNS hostname of the current machine. This does not include the domain part of the DNS name, just the hostname part.
+   - `%BUILTIN::DnsDomain%` returns the DNS domain of the current machine. This does not include the hostname, just the domain part.
+   - `%BUILTIN::DnsFullyQualified%` returns the fully-qualified DNS name of the current machine, including both hostname and domain name.
 - **CONF** contains all of the variables defined in the [variable definitions](#variable-definitions) section of the configuration file.
    - For example, `%CONF::SaveDirectoryPath%` resolves to the value of the "SaveDirectoryPath" defined in the variable definitions section.
 - **ENV** contains environment variables.
