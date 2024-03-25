@@ -75,6 +75,8 @@ Filesystem rules can additionally define one or more file patterns, which can be
    - Multiple file patterns can be specified for each filesystem rule.
    - If no file patterns are specified, it is assumed that there is no restriction on the scope of a filesystem rule. This is semantically equivalent to including FilePattern = * as a configuration setting, and Pathwinder treats the two as equivalent.
 
+File and directory names are case-insensitive. This applies to a filesystem rule's origin directory and target directory as well as all of its file patterns. Filesystem rule names, however, are case-sensitive.
+
 #### Constraints
 
 Pathwinder supports multiple filesystem rules but imposes constraints so that it can properly ensure a consist filesystem is presented to the application and to avoid corner cases that arise from arbitrarily-complicated intertwining of origin and target directories among multiple rules. These constraints are checked at program startup, once Pathwinder has finished reading the configuration file and has attempted to create the internal filesystem rule objects.
