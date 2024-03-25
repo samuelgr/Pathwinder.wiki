@@ -64,18 +64,25 @@ Variables defined in this section can be hard-coded constants or can include emb
 
 Within a configuration file, a section named "FilesystemRule:*name*" defines a filesystem rule called *name*. The name can be arbitrary, but it must be unique among all filesystem rules in the same configuration file, and it is used for logging to identify which filesystem rule caused Pathwinder to decide to redirect a particular file operation.
 
-Defining a filesystem rule requires that the two directories below be included in a filesystem rule section. Definitions and conceptual explanations for what these directories signify are available [Home](https://github.com/samuelgr/Pathwinder/wiki/Home#concepts-and-terminology) page, and more details on exactly how filesystem rules work is available in the [next section](#mechanics-of-filesystem-rules).
+Defining a filesystem rule requires that the two directories below be included in a filesystem rule section. Definitions and conceptual explanations for what these directories signify are available on the [Home](https://github.com/samuelgr/Pathwinder/wiki/Home#concepts-and-terminology) page.
 
 - **OriginDirectory**, a string value that identifies the full absolute path of a filesystem rule's *origin directory*.
 - **TargetDirectory**, a string value that identifies the full absolute path of a filesystem rule's *target directory*.
 
-Filesystem rules can additionally define one or more file patterns, which can be used to restrict the scope of a filesystem rule to just those file names that match the file patterns. These would be specified using the optional configuration setting below.
+The scope of a filesystem rule can be restricted by supplying one or more file patterns along with it. File names that match any of the file patterns are considered in-scope for the corresponding rule, and all other files are considered out-of-scope. These would be specified using the optional configuration setting below.
 
 - **FilePattern**, a string value that represents one or more file names that should be included within the scope of the filesystem rule.
    - Multiple file patterns can be specified for each filesystem rule.
    - If no file patterns are specified, it is assumed that there is no restriction on the scope of a filesystem rule. This is semantically equivalent to including FilePattern = * as a configuration setting, and Pathwinder treats the two as equivalent.
 
 File and directory names are case-insensitive. This applies to a filesystem rule's origin directory and target directory as well as all of its file patterns. Filesystem rule names, however, are case-sensitive.
+
+Exactly how files from the target directory are presented in the origin directory, and what this means for files already present in the origin directory, can be customized per filesystem rule. This type of customization would be applied using the configuration setting shown below. Refer to the [Mechanics of Filesystem Rules](https://github.com/samuelgr/Pathwinder/wiki/Mechanics-of-Filesystem-Rules) page for more information on how it works.
+
+- **RedirectMode**, a string value that controls the behavior of the illusion that Pathwinder presents to the application.
+   - **Simple** is the default. The in-scope contents of the target directory *completely replace* any in-scope files that already exist in the origin directory. Pathwinder presents to the application all in-scope files in the target directory and hides all in-scope files that already exist in the origin directory.
+   - **Overlay** is a more permissive mode and allows the target directory's contents to be effectively merged seamlessly with the origin directory's contents. In-scope files present in the target directory take precedence over in-scope files present in the origin directory, but existing in-scope files in the origin directory are still available.
+
 
 #### Constraints
 
@@ -109,7 +116,8 @@ Constraints imposed to ensure consistency **between multiple filesystem rules**:
     OriginDirectory = C:\OriginDir
     TargetDirectory = C:\TargetDir
 
-    ; This rule violates a constraint because its origin is the same as the target directory of the rule above.
+    ; This rule violates a constraint.
+    ; Its origin is the same as the target directory of the rule above.
     [FilesystemRule:ConstraintViolation]
     OriginDirectory = C:\TargetDir
     TargetDirectory = D:\SomeOtherDirectory
@@ -120,7 +128,8 @@ Constraints imposed to ensure consistency **between multiple filesystem rules**:
     OriginDirectory = C:\OriginDir
     TargetDirectory = C:\TargetDir
 
-    ; This rule violates a constraint because its target directory is the same as the target directory of the rule above.
+    ; This rule violates a constraint.
+    ; Its target directory is the same as the target directory of the rule above.
     [FilesystemRule:ConstraintViolation]
     OriginDirectory = D:\AnotherOriginDir
     TargetDirectory = C:\TargetDir
@@ -131,19 +140,22 @@ Constraints imposed to ensure consistency **between multiple filesystem rules**:
     OriginDirectory = C:\OriginDir
     TargetDirectory = C:\TargetDir
 
-    ; This rule violates a constraint because rule Example's target directory is a few levels up from this rule's target directory.
+    ; This rule violates a constraint.
+    ; Target directory of rule Example is a few levels up from this rule's target directory.
     [FilesystemRule:ConstraintViolation1]
     OriginDirectory = D:\AnotherOriginDir
     TargetDirectory = C:\TargetDir\Subdir1\Subdir2
 
-    ; This rule violates a constraint because rule Example's origin directory is a few levels up from this rule's target directory.
+    ; This rule violates a constraint.
+    ; Origin directory of rule Example is a few levels up from this rule's target directory.
     [FilesystemRule:ConstraintViolation2]
     OriginDirectory = E:\YetAnotherOriginDir
     TargetDirectory = C:\OriginDir\Subdir1\Subdir2
     ```
 - A rule's origin directory must either exist as a real directory or not exist at all. It cannot exist as a file or some other non-directory type in the filesystem hierarchy.
     ```ini
-    ; See the images below for whether or not this rule violates a constraint, based on the real contents of the filesystem.
+    ; This rule might violate a constraint, based on the real filesystem contents.
+    ; See the images below, in particular the state of C:\TopLevel\Origin.
     [FilesystemRule:MaybeConstraintViolation]
     OriginDirectory = C:\TopLevel\Origin
     TargetDirectory = C:\SomeTargetDir
@@ -157,17 +169,24 @@ Constraints imposed to ensure consistency **between multiple filesystem rules**:
 
 - The immediate parent directory of any rule's origin directory either exists as a real directory or serves as the origin directory for another rule.
     ```ini
-    ; See the images below for whether or not these rules violate a constraint, based on the real contents of the filesystem.
-    ; In all cases, the directory C:\TopLevel\Sub1 does not really exist.
+    ; This set of rules might violate a constraint, based on the real filesystem contents.
+    ; See the images below, in particular the state of C:\TopLevel.
+    ; For this example, C:\TopLevel\Sub1 does not exist in the real filesystem.
     
+    ; Immediate parent of the origin directory is C:\TopLevel.
+    ; Not the origin directory for any rule and hence must exist as a real directory.
     [FilesystemRule:Level1]
     OriginDirectory = C:\TopLevel\Sub1
     TargetDirectory = C:\TargetDir1
 
+    ; Immediate parent of the origin directory is C:\TopLevel\Sub1,
+    ; which is the origin directory of rule Level1.
     [FilesystemRule:Level2]
     OriginDirectory = C:\TopLevel\Sub1\Sub2
     TargetDirectory = C:\TargetDir2
 
+    ; Immediate parent of the origin directory is C:\TopLevel\Sub1\Sub2,
+    ; which is the origin directory of rule Level2.
     [FilesystemRule:Level3]
     OriginDirectory = C:\TopLevel\Sub1\Sub2\Sub3
     TargetDirectory = C:\TargetDir3
