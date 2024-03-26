@@ -1,12 +1,18 @@
 This page describes in detail how filesystem rules work in Pathwinder, both in isolation and in tandem with one another. It is accordingly divided into two main sections, the first covering how individual rules work in isolation, and the second showing how they fit together and interact.
 
-## A Single Rule in Isolation
+## Single Rule in Isolation
 
 A single filesystem rule operating alone is powerful in its own right. Depending how it is configured, it can have the effect of presenting an illusionary view of the filesystem that looks like entire directory sub-trees have been introduced or replaced. Just one filesystem rule acting alone is the easiest situation to understand and is a good place to start.
 
-This section is largely example-based. It is divided into subsections roughly ordered by complexity.
+The subsections that follow are example-based and organized roughly in order of increasing complexity. This section's top-level division is based on a filesystem rule's *redirection mode*, which is a [configurable property](https://github.com/samuelgr/Pathwinder/wiki/Configuration#filesystem-rules).
 
-### Entire Directory Replacement
+### Simple Redirection
+
+When a filesystem rule is configured with "Simple" as its redirection mode, its behavior is oriented towards *replacement* of files and subdirectories. If an application makes a request to access a particular file using a path located in the origin directory, and that file is within the scope of a filesystem rule that uses "Simple" as its redirection mode, then the request is simply (and unconditionally) redirected to the target directory. If the corresponding file exists in the target directory then the application can access it, otherwise the application is told that the file does not exist.
+
+In more concrete terms, Pathwinder hides from the application anything in the origin directory that falls within the scope of a filesystem rule, replacing any files and directories with whatever exists in the target directory that is also in scope for the same filesystem rule. The examples that follow will make this behavior more clear.
+
+#### Entire Directory Replacement
 
 Replacing, or introducing, an entire directory is the easiest and most basic way to configure a filesystem rule. Suppose we configure a filesystem rule, as follows.
 
@@ -44,17 +50,22 @@ The same logic applies if the application attempts to create a new file in C:\Ap
 
 ![Entire directory replacement example, after the new file is created](images/mechanics-individual-directoryreplacement-afterwrite.svg)
 
-At the start of this example we assumed that the target directory already exists and is not empty. However, that was not a requirement, and Pathwinder would have been able to handle a different situation without issue. If we instead suppose that the target directory does not exist, then:
+Pathwinder works exactly the same way with subdirectories. The application can access "C:\AppDir\DataDir\TargetSub" as well as any files and further subdirectories, and the accesses will be redirected to the corresponding path in the target directory.
+
+At the start of this example we assumed that the target directory already exists and is not empty. However, that was not a requirement, and Pathwinder is perfectly able to handle a different situation. If we instead suppose that the target directory is either empty or does not exist, then:
 
 - When the application first runs, "C:\AppDir\DataDir" appears to be *completely empty*.
-    - The filesystem rule tells Pathwinder to replace the entire contents of the origin directory with the contents of the target directory.
-    - Since the target directory does not have any contents (either because it is empty or because it does not exist), the origin directory similarly appears not to have any contents.
+    - The filesystem rule tells Pathwinder to replace the entire contents of the origin directory with the contents of the target directory. Since the target directory does not have any contents, the origin directory likewise appears not to have any contents.
 - When the application later creates the file "C:\AppData\DataDir\Data.dat" the behavior is the same as described earlier in this example. It is really saved into the target directory, and the application can see it as being present in the origin directory.
     - If the target directory does not exist at this point, Pathwinder will create it.
 
-### Partial Directory Replacement
+#### Partial Directory Replacement
 
-Adding one or more file patterns to filesystem rules can restrict their scope so that they act on a subset of the files contained in a directory rather than on an entire directory. File patterns can, but are not required to, use wildcard characters to match multiple filenames. Suppose we configure a filesystem rule, as follows.
+Adding file patterns to filesystem rules can restrict their scope so that they act on a subset of the files contained in a directory rather than on an entire directory. File patterns can, but are not required to, use wildcard characters to match multiple filenames.
+
+A filesystem rule is not limited to just a single file pattern. If a filesystem rule has multiple file patterns, then a filename is considered a match if it matches *any* file pattern. Multiple file patterns are used to expand, not restrict, the scope of a filesystem rule.
+
+Suppose we configure a filesystem rule, as follows.
 
 ```ini
 [FilesystemRule:PartialDirectoryReplacement]
@@ -69,31 +80,51 @@ This rule instructs Pathwinder to *replace all \*.txt files in C:\AppDir\DataDir
 
 Pathwinder behaves very similarly as in the [previous example](#entire-directory-replacement), but this time it only acts on \*.txt files. Key differences:
 
-- Only \*.txt files present in the target directory are visible in the origin directory.
-- Any \*.txt files that exist in the origin directory are hidden.
-- Other files that exist in the origin directory, specifically those that do not match the \*.txt pattern, are unaffected. The application accesses them directly from the origin directory without any redirection.
+- Only \*.txt files present in the target directory are visible in the origin directory. Files that exist in the target directory but that do not match the \*.txt pattern are not visible in the origin directory.
+- Only \*.txt files that exist in the origin directory are hidden. Files that exist in the origin directory but that do not match the \*.txt pattern are still visible and available for access without any redirection.
 
-To better understand concretely how Pathwinder will behave in this situation we will go through two examples. First we will simplify the scenario and assume that neither the origin nor the target directories contain any subdirectories. Next we will allow subdirectories to exist and discuss how the presence of subdirectories interacts with file patterns in filesystem rules..
+To better understand concretely how Pathwinder will behave in this situation we will go through two examples. First we will simplify the scenario and assume that neither the origin nor the target directories contain any subdirectories. Next we will allow subdirectories to exist and discuss how the presence of subdirectories interacts with file patterns in filesystem rules.
 
-#### Without Subdirectories
+##### Without Subdirectories
 
 Suppose the state of the real filesystem is as shown below. Two files, "1stOrigin.txt" on the origin side and "3rdTarget.txt" on the target side, match the filesystem rule's file pattern and are hence considered in scope for the rule.
 
-![Partial directory replacement example, initial state](images/mechanics-individual-filepattern-nosub-initial.svg)
+![Partial directory replacement example, without subdirectories, initial state](images/mechanics-individual-filepattern-nosub-initial.svg)
 
 Based on the behavior described previously, when the application runs Pathwinder will present it with an illusionary filesystem state, as shown in the image below. Note that, on the origin side, "1stOrigin.txt" is hidden and "3rdTarget.txt" is present. This is how Pathwinder replaces all of the \*.txt files in the origin side with the \*.txt files on the target side.
 
-![Partial directory replacement example, with the rule active](images/mechanics-individual-filepattern-nosub-withrule.svg)
+![Partial directory replacement example, without subdirectories, with the rule active](images/mechanics-individual-filepattern-nosub-withrule.svg)
 
 Suppose, once again, that the application creates the file "C:\AppDir\DataDir\Data.dat" just as it did before. Because the filename "Data.dat" does not match the file pattern "\*.txt" it is unaffected by the filesystem rule, so the file is really written to the origin directory. The image below shows the state of the filesystem that the application sees afterwards. Note that the new file is only visible on the origin side (it really exists there), not on the target side.
 
-![Partial directory replacement example, with the rule active and after writing Data.dat](images/mechanics-individual-filepattern-nosub-afterwrite1.svg)
+![Partial directory replacement example, without subdirectories, with the rule active and after writing Data.dat](images/mechanics-individual-filepattern-nosub-afterwrite1.svg)
 
 Finally, suppose that the application creates the file "C:\AppDir\DataDir\Output.txt". The filename "Output.txt" *does* match the rule's file pattern, and so this file is redirected. The file will actually be created in the target directory and will be visible to the application in the origin directory. The image below shows the state of the filesystem that the application sees afterwards.
 
-![Partial directory replacement example, with the rule active and after writing Output.txt](images/mechanics-individual-filepattern-nosub-afterwrite2.svg)
+![Partial directory replacement example, without subdirectories, with the rule active and after writing Output.txt](images/mechanics-individual-filepattern-nosub-afterwrite2.svg)
 
-#### With Subdirectories
+##### With Subdirectories
+
+Suppose the state of the real filesystem is as shown below.
+
+![Partial directory replacement example, with subdirectories, initial state](images/mechanics-individual-filepattern-withsub-initial.svg)
+
+A filesystem rule's scope is determined by comparing its file patterns to the *immediate contents* of its origin and target directories, without regard for how deep or nested the actual requested path is. As before, the two files "1stOrigin.txt" on the origin side and "3rdTarget.txt" on the target side match the filesystem rule's file pattern and are hence considered in scope for the rule. Other files, like "2ndOrigin.bin" on the origin side and "4thTarget.log" on the target side, do not match and are therefore out-of-scope.
+
+For subdirectories, it is the *name of the subdirectory itself* that is checked for a file pattern match because the subdirectory itself is the immediate content of the origin or target directory. If a subdirectory is in scope then all of the files and further subdirectories contained within it are also in scope, regardless of their filenames. Conversely, if a subdirectory is out-of-scope, then all of its contents are also out-of-scope.
+
+In this example, subdirectories "OriginSubB.txt" on the origin side and "TargetSubB.txt" on the target side are considered in scope, and the other two subdirectories are out-of-scope. After applying the example filesystem rule, what the application will ultimately see is as shown in the image below.
+
+![Partial directory replacement example, with subdirectories, with the rule active](images/mechanics-individual-filepattern-withsub-withrule.svg)
+
+Changes from the initial state:
+
+- File "1stOrigin.txt" is hidden
+- File "3rdTarget.txt" is present in the origin directory
+- Directory "OriginSubB.txt" is hidden, along with all of its contents
+- Directory "TargetSubB.txt" is present in the origin directory, along with all of its contents
+
+### Overlay Redirection
 
 Text
 

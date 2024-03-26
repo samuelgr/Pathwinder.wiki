@@ -72,7 +72,7 @@ Defining a filesystem rule requires that the two directories below be included i
 The scope of a filesystem rule can be restricted by supplying one or more file patterns along with it. File names that match any of the file patterns are considered in-scope for the corresponding rule, and all other files are considered out-of-scope. These would be specified using the optional configuration setting below.
 
 - **FilePattern**, a string value that represents one or more file names that should be included within the scope of the filesystem rule.
-   - Multiple file patterns can be specified for each filesystem rule.
+   - Multiple file patterns can be specified for each filesystem rule. A filename is considered a match if it matches *any* of the file patterns associated with a filesystem rule.
    - If no file patterns are specified, it is assumed that there is no restriction on the scope of a filesystem rule. This is semantically equivalent to including FilePattern = * as a configuration setting, and Pathwinder treats the two as equivalent.
 
 File and directory names are case-insensitive. This applies to a filesystem rule's origin directory and target directory as well as all of its file patterns. Filesystem rule names, however, are case-sensitive.
