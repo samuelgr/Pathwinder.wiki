@@ -111,7 +111,7 @@ Suppose the state of the real filesystem is as shown below.
 
 A filesystem rule's scope is determined by comparing its file patterns to the *immediate contents* of its origin and target directories, without regard for how deep or nested the actual requested path is. As before, the two files "1stOrigin.txt" on the origin side and "3rdTarget.txt" on the target side match the filesystem rule's file pattern and are hence considered in scope for the rule. Other files, like "2ndOrigin.bin" on the origin side and "4thTarget.log" on the target side, do not match and are therefore out-of-scope.
 
-For subdirectories, it is the *name of the subdirectory itself* that is checked for a file pattern match because the subdirectory itself is the immediate content of the origin or target directory. If a subdirectory is in scope then all of the files and further subdirectories contained within it are also in scope, regardless of their filenames. Conversely, if a subdirectory is out-of-scope, then all of its contents are also out-of-scope.
+For subdirectories, it is the *name of the subdirectory itself* that is checked for a file pattern match because the subdirectory itself is the immediate content of the origin or target directory. If a subdirectory is in scope then all of the files and directories contained within it are also in scope, regardless of their filenames. Conversely, if a subdirectory is out-of-scope, then all of its contents are also out-of-scope.
 
 In this example, subdirectories "OriginSubB.txt" on the origin side and "TargetSubB.txt" on the target side are considered in scope, and the other two subdirectories are out-of-scope. After applying the example filesystem rule, what the application will ultimately see is as shown in the image below.
 
