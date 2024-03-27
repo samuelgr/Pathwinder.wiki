@@ -4,19 +4,43 @@ The application itself sees a completely consistent, but potentially illusionary
 
 Pathwinder is implemented as a hook module and needs to be loaded into an application using [Hookshot](https://github.com/samuelgr/Hookshot). It acts on existing 32-bit (x86) and 64-bit (x64) Windows applications.
 
+## Differences from Filesystem Links
+
+A natural question after reading a basic description of Pathwinder's functionality is, "how is this different from something like a symbolic link?"
+
+Pathwinder *can* behave in a way that is similar to using a filesystem link, such as a symbolic link, but that is the [simplest and most basic](https://github.com/samuelgr/Pathwinder/wiki/Mechanics-of-Filesystem-Rules#Entire-Directory-Replacement) way of configuring it. Even then, Pathwinder is different:
+
+- On Windows, creating filesystem links generally requires administrative privileges. Pathwinder does not impose this requirement.
+    - Windows might demand administrative privileges when writing Pathwinder's configuration file, depending on where it is located.
+
+- Pathwinder works where filesystem links do not. Because filesystem links themselves are special objects that require support from the underlying filesystem, they are not suitable for all situations. For example, the filesystems typically used on removable storage devices like USB keys do not support filesystem links, but Pathwinder would work without issue in that setting.
+
+- Making a filesystem link is a system-wide change, visible to all applications that access it. Pathwinder, on the other hand, does not make any persistent changes to the filesystem, nor does it make any system-wide changes whatsoever. Pathwinder only redirects file operations for those applications that the end user has configured, and even then, only while they are running.
+
+Pathwinder additionally offers several features that cannot be replicated by using filesystem links alone.
+
+- A filesystem link for a directory redirects *all filesystem operations* that access that directory. This is not necessarily true for Pathwinder; it supports file patterns so that only those filenames that match the patterns are redirected.
+
+- Pathwinder supports an "overlay" mode that has the effect of merging the contents of multiple directories so they all appear to be part of the same directory.
+    - This is very similar to how an [overlay filesystem works](https://docs.kernel.org/filesystems/overlayfs.html#upper-and-lower), except that Pathwinder is not limited to merging just two directories.
+
+- Unlike filesystem links, which use a fixed origin and target path, Pathwinder determines the origin and target of redirections [dynamically and at run-time](https://github.com/samuelgr/Pathwinder/wiki/Configuration#Dynamic-Reference-Resolution).
+    - This means that, if Pathwinder is configured correctly, two different users logged into the same machine could run the same program at the exact same time and Pathwinder would be able to redirect file operations differently for each (such as to their own per-user locations).
+
 ## Key Features
 
-Pathwinder supports all of the 32-bit (x86) and 64-bit (x64) Windows applications that Hookshot supports, including .NET applications. It offers the ability to:
+Pathwinder supports all of the 32-bit (x86) and 64-bit (x64) Windows applications that Hookshot supports. It offers the ability to:
 
  - Redirect entire directories from one location to another
  - Redirect only specific files within a directory from one location to another
  - Overlay the partial or complete contents of one directory onto another
+ - Present illusionary directories to applications that do not actually exist in the real filesystem
 
 Applications are presented with a consistent view of the filesystem regardless of the type of filesystem requests they make, including:
  - Direct requests for a specific file by name (for example, *open the file C:\SomeDirectory\File.txt*)
  - Enumeration of directory contents (for example, *list all the files that are present in C:\SomeDirectory*)
 
-All of Pathwinder's functionality is configurable via a configuration file. Because Pathwinder hooks low-level Windows system calls, the affected application is not aware of the changes Pathwinder is making.
+All of Pathwinder's functionality is configurable via a configuration file. Because Pathwinder hooks low-level Windows system calls, the affected application is not aware of the changes Pathwinder is making. Pathwinder makes no persistent or system-wide changes, including to the filesystem, in order to implement redirection.
 
 ## Limitations
 
