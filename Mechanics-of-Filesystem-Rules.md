@@ -126,7 +126,60 @@ Changes from the initial state:
 
 ### Overlay Redirection
 
-Text
+When a filesystem rule is configured with "Overlay" as its redirection mode, its behavior is oriented towards *merging* the contents of two directories, including both files and subdirectory trees. If an application makes a request to access a particular file using a path located in the origin directory, and that file is within the scope of a filesystem rule, then the request *may be* redirected to the target directory. Most fundamentally:
+
+- If the file *can be accessed* on the target side, then the file operation is redirected.
+- Otherwise, the file operation is not redirected, and the application is permitted to access the file directly on the origin side.
+
+In other words, if a file can be accessed on both the origin side and the target side, then Pathwinder will prefer the target side. Otherwise Pathwinder will allow the application to access the file wherever it happens to be located. Just like rules that use "Simple" redirect mode, "Overlay" redirect mode rules support file patterns to limit their scope.
+
+There is a bit of nuance to exactly what "can be accessed" means for a given file operation, which depends on whether the application is trying to create a new file, open an existing file, or expresses no preference either way. If the application *explicitly requires that a new file be created* or *explicitly requires that an existing file be opened*, then Pathwinder will honor that requirement and try the target-side path before trying the origin-side path. However, if the application *expresses no preference* ("create the file if it doesn't exist, or open an existing file if it does"), then Pathwinder will make multiple attempts in order, stopping at the first successful one:
+
+1. Open an existing file on the target side.
+1. Open an existing file on the origin side.
+1. Create a new file on the target side.
+1. Create a new file on the origin side.
+
+As an example of how overlay redirection works, suppose we begin with the filesystem state shown in the image below.
+
+![Overlay redirection example, initial state](images/mechanics-individual-overlay-initial.svg)
+
+The example is separated into two parts, based on whether or not the filesystem rule in question has file patterns.
+
+#### Without File Patterns
+
+Suppose we create the following filesystem rule that does not use any file patterns and hence matches all files.
+
+```ini
+[FilesystemRule:OverlayWithoutFilePatterns]
+OriginDirectory = C:\AppDir\DataDir
+TargetDirectory = C:\TargetDir
+RedirectMode = Overlay
+```
+
+This rule instructs Pathwinder to *merge all files in C:\AppDir\DataDir, the origin directory, with the files in C:\TargetDir, the target directory such that the latter takes precedence*. What the application is able to see with this rule active is shown in the image below.
+
+![Overlay redirection example, with the rule active, no file patterns](images/mechanics-individual-overlay-withrule.svg)
+
+All of the files and subdirectories that really exist in the origin directory are still visible to the application, and the files and subdirectories in the target directory are also visible in the origin directory. One file, "MoreData.txt\\OutputB.log", exists on both the origin side and on the target side. If the application opens this file, it will really be opening the version that exists on the target side.
+
+#### With File Patterns
+
+Suppose we create the following filesystem rule that only matches \.txt files.
+
+```ini
+[FilesystemRule:OverlayWithoutFilePatterns]
+OriginDirectory = C:\AppDir\DataDir
+TargetDirectory = C:\TargetDir
+FilePattern = *.txt
+RedirectMode = Overlay
+```
+
+Because the scope of the rule is limited to *the immediate contents of the origin and target directories* that match the file pattern, not all of the files and subdirectories on the target side are merged into the origin directory. The image below shows what the application is able to see.
+
+![Overlay redirection example, with the rule active, with a file pattern](images/mechanics-individual-overlay-filepattern-withrule.svg)
+
+File pattern logic works the same way with "Overlay" as the redirection mode as it does with "Simple" as the redirection mode.
 
 ## Multiple Rules in Combination
 
