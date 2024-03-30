@@ -168,7 +168,7 @@ All of the files and subdirectories that really exist in the origin directory ar
 Suppose we create the following filesystem rule that only matches \.txt files.
 
 ```ini
-[FilesystemRule:OverlayWithoutFilePatterns]
+[FilesystemRule:OverlayWithFilePatterns]
 OriginDirectory = C:\AppDir\DataDir
 TargetDirectory = C:\TargetDir
 FilePattern = *.txt
