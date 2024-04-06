@@ -24,7 +24,7 @@ TargetDirectory = C:\TargetDir
 RedirectMode = Simple
 ```
 
-This rule instructs Pathwinder to *replace all files in C:\AppDir\DataDir, the origin directory, with the files in C:\TargetDir, the target directory*. Because the rule contains no file patterns, it applies to *all files in the origin and target directories* and hence any real files that exist in C:\AppDir\DataDir would be hidden.
+This rule instructs Pathwinder to *replace all files in "C:\AppDir\DataDir", the origin directory, with the files in "C:\TargetDir", the target directory*. Because the rule contains no file patterns, it applies to *all files in the origin and target directories* and hence any real files that exist in "C:\AppDir\DataDir" would be hidden.
 
 There are three valid, possible initial states for the real origin directory in order for the rule above to take effect, and in all three cases the outcome is the same. For now, assume the target directory exists and is not empty.
 
@@ -46,7 +46,7 @@ When the application is executed it is presented with the illusionary view of th
 
 If the application attempts to open "C:\AppDir\DataDir\TextFile.txt" the request will transparently be redirected so that it instead opens "C:\TargetDir\TextFile.txt". On the flipside, if the application knows about the target directory and attempts to open "C:\TargetDir\TextFile.txt" then that is the file it will actually open, without any redirection. This is not a problem, because applications generally only care about the files with which they intend to work, which would typically be located on the origin directory side rather than the target directory side.
 
-The same logic applies if the application attempts to create a new file in C:\AppDir\DataDir. Because of the influence of the filesystem rule, the file creation will be redirected to C:\TargetDir, and once created it will be presented to the application as part of the illusion. Continuing the same example, suppose the application writes some data to the file "C:\AppDir\DataDir\Data.dat". Once that file is created, the image below shows what the application can see. The new file can be accessed on both the origin and target sides, but generally the application will only do so on the origin side.
+The same logic applies if the application attempts to create a new file in "C:\AppDir\DataDir". Because of the influence of the filesystem rule, the file creation will be redirected to "C:\TargetDir", and once created it will be presented to the application as part of the illusion. Continuing the same example, suppose the application writes some data to the file "C:\AppDir\DataDir\Data.dat". Once that file is created, the image below shows what the application can see. The new file can be accessed on both the origin and target sides, but generally the application will only do so on the origin side.
 
 ![Entire directory replacement example, after the new file is created](images/mechanics-individual-directoryreplacement-afterwrite.svg)
 
@@ -76,7 +76,7 @@ FilePattern = *.txt
 RedirectMode = Simple
 ```
 
-This rule instructs Pathwinder to *replace all \*.txt files in C:\AppDir\DataDir, the origin directory, with all \*.txt files in C:\TargetDir, the target directory*. The file pattern restricts the scope of the rule so that it only operates on files whose names match the "*.txt" pattern.
+This rule instructs Pathwinder to *replace all \*.txt files in "C:\AppDir\DataDir", the origin directory, with all \*.txt files in "C:\TargetDir", the target directory*. The file pattern restricts the scope of the rule so that it only operates on files whose names match the "*.txt" pattern.
 
 Pathwinder behaves very similarly as in the [previous example](#entire-directory-replacement), but this time it only acts on \*.txt files. Key differences:
 
@@ -157,7 +157,7 @@ TargetDirectory = C:\TargetDir
 RedirectMode = Overlay
 ```
 
-This rule instructs Pathwinder to *merge all files in C:\AppDir\DataDir, the origin directory, with the files in C:\TargetDir, the target directory such that the latter takes precedence*. What the application is able to see with this rule active is shown in the image below.
+This rule instructs Pathwinder to *merge all files in "C:\AppDir\DataDir", the origin directory, with the files in "C:\TargetDir", the target directory such that the latter takes precedence*. What the application is able to see with this rule active is shown in the image below.
 
 ![Overlay redirection example, with the rule active, no file patterns](images/mechanics-individual-overlay-withrule.svg)
 
@@ -212,11 +212,34 @@ Then the application will see:
 
 ![Multiple rules with unrelated origin directories example, with the rules active](images/mechanics-multiple-unrelated-withrules.svg)
 
-The contents of C:\OriginSide\Origin1 are from first rule, and the contents of C:\OriginSide\Origin2 are from the second rule.
+The contents of "C:\OriginSide\Origin1" are from first rule, and the contents of "C:\OriginSide\Origin2" are from the second rule.
 
 ### Related Origin Directories
 
-Text
+Two filesystem rules have *related* origin directories if the origin directory of one rule is a filesystem ancestor of the origin directory of the other. In other words, this means we can reach the origin directory of one rule by starting at the origin directory of the other rule and removing the last directory from its path one or more times. For example, "C:\OriginSide" and "C:\OriginSide\Subdir1\Subdir2\Subdir3" are related because we can repeatedly remove the last directory from the path of the latter (Subdir3, then Subdir2, and finally Subdir1) to arrive at the former. On the other hand, C:\OriginSide and C:\OriginSide1234 are not related.
+
+Suppose we define one filesystem rule as follows.
+
+```ini
+[FilesystemRule:RelatedOriginDirectories1]
+OriginDirectory = C:\OriginSide\Level1
+TargetDirectory = C:\TargetSide\Dir1
+```
+
+If we access the file "C:\OriginSide\Level1\Level2\TextFile.txt" then it would be redirected to "C:\TargetSide\Dir1\Level2\TextFile.txt" because it is within the scope of the filesystem rule. But what happens if we had a second filesystem rule, as below?
+
+```ini
+[FilesystemRule:RelatedOriginDirectories2]
+OriginDirectory = C:\OriginSide\Level1\Level2
+TargetDirectory = C:\TargetSide\Dir2
+```
+
+The path "C:\OriginSide\Level1\Level2\TextFile.txt" is in scope for both rules, and so both "C:\TargetSide\Dir1\Level2\TextFile.txt" and "C:\TargetSide\Dir2\TextFile.txt" would be valid redirections, but only one can actually be used.
+
+Pathwinder resolves this ambiguity by selecting only the rule that has the *deepest origin directory*, which is another way of saying that filesystem rules with narrower scopes are given precedence over those with wider scopes. In this example, "C:\OriginSide\Level1\Level2" is deeper in the filesystem (and hence encompasses a narrower scope) than "C:\OriginSide\Level1" so the second rule is selected and the redirection occurs to "C:\TargetSide\Dir2\TextFile.txt".
+
+Note that other files accessed within "C:\OriginSide\Level1", such as "C:\OriginSide\Level1\Level1File.bin" and "C:\OriginSide\Level1\UnrelatedPath\UnrelatedLog.log", are unambiguously in scope of just the first rule and would be redirected to "C:\TargetSide\Dir1\Level1File.bin" and "C:\TargetSide\Dir1\UnrelatedPath\UnrelatedLog.log" respectively.
+
 
 ### Same Origin Directories
 
