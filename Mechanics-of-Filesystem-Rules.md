@@ -40,7 +40,7 @@ There are three valid, possible initial states for the real origin directory in 
 
     ![Entire directory replacement example, initial state, with files in DataDir](images/mechanics-individual-directoryreplacement-initial-datadirfull.svg)
 
-When the application is executed it is presented with the illusionary view of the filesystem shown below. The contents of the origin directory, if any, have been *completely replaced* with the contents of the target directory. Alternatively, if the origin directory does not exist as a real filesystem directory, Pathwinder presents an illusionary directory in its place.
+When the application is executed it is presented with the illusionary view of the filesystem shown below. The contents of the origin directory, if any, have been *completely replaced* with the contents of the target directory. Alternatively, if the origin directory does not exist as a real filesystem directory, Pathwinder still presents it to the application as if it did exist.
 
 ![Entire directory replacement example, with the rule active](images/mechanics-individual-directoryreplacement-withrule.svg)
 
@@ -182,5 +182,42 @@ Because the scope of the rule is limited to *the immediate contents of the origi
 File pattern logic works the same way with "Overlay" as the redirection mode as it does with "Simple" as the redirection mode.
 
 ## Multiple Rules in Combination
+
+Pathwinder configuration files can define multiple rules, and Pathwinder automatically selects and applies the correct rule for any given situation. Each individual rule behaves as described in the [previous section](#single-rule-in-isolation), but there are some behavioral nuances that arise when multiple rules exist simultaneously.
+
+The subsections that follow are example-based and organized roughly in order of increasing complexity. This section's top-level division is based on the relationship between the origin directories of the filesystem rules, either totally unrelated, related by ancestry within the filesystem hierarchy, or exactly the same. Note that Pathwinder [constrains target directories](https://github.com/samuelgr/Pathwinder/wiki/Configuration#constraints) such that they are completely unrelated to one another and to all origin directories, which is why target directories are not explicitly covered in this section.
+
+### Unrelated Origin Directories
+
+Multiple rules with completely unrelated origin directories present the most straightforward possible situation because they act entirely independently of one another.
+
+Suppose we define two rules, as follows. These two rules operate on entirely different parts of the filesystem hierarchy and thus there is no overlap between their scopes.
+
+```ini
+[FilesystemRule:UnrelatedOriginDirectories1]
+OriginDirectory = C:\OriginSide\Origin1
+TargetDirectory = C:\TargetSide\Target1
+
+[FilesystemRule:UnrelatedOriginDirectories2]
+OriginDirectory = C:\OriginSide\Origin2
+TargetDirectory = C:\TargetSide\Target2
+FilePattern = *.txt
+```
+
+If the real state of the filesystem is:
+
+![Multiple rules with unrelated origin directories example, initial state](images/mechanics-multiple-unrelated-initial.svg)
+
+Then the application will see:
+
+![Multiple rules with unrelated origin directories example, with the rules active](images/mechanics-multiple-unrelated-withrules.svg)
+
+The contents of C:\OriginSide\Origin1 are from first rule, and the contents of C:\OriginSide\Origin2 are from the second rule.
+
+### Related Origin Directories
+
+Text
+
+### Same Origin Directories
 
 Text
