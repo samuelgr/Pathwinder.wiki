@@ -238,9 +238,60 @@ The path "C:\OriginSide\Level1\Level2\TextFile.txt" is in scope for both rules, 
 
 Pathwinder resolves this ambiguity by selecting only the rule that has the *deepest origin directory*, which is another way of saying that filesystem rules with narrower scopes are given precedence over those with wider scopes. In this example, "C:\OriginSide\Level1\Level2" is deeper in the filesystem (and hence encompasses a narrower scope) than "C:\OriginSide\Level1" so the second rule is selected and the redirection occurs to "C:\TargetSide\Dir2\TextFile.txt".
 
-Note that other files accessed within "C:\OriginSide\Level1", such as "C:\OriginSide\Level1\Level1File.bin" and "C:\OriginSide\Level1\UnrelatedPath\UnrelatedLog.log", are unambiguously in scope of just the first rule and would be redirected to "C:\TargetSide\Dir1\Level1File.bin" and "C:\TargetSide\Dir1\UnrelatedPath\UnrelatedLog.log" respectively.
+File patterns add further nuance to the rule selection process. Once Pathwinder has selected a particular origin directory for rule evaluation it will not try any other origin directories, even if no file patterns match and a rule higher up in the origin directory hierarchy might match. To see how this nuance affects rule selection, suppose we redefine the second rule by adding a file pattern to it, as follows.
 
+```ini
+[FilesystemRule:RelatedOriginDirectories2]
+OriginDirectory = C:\OriginSide\Level1\Level2
+TargetDirectory = C:\TargetSide\Dir2
+FilePattern = *.bin
+```
+
+The path "C:\OriginSide\Level1\Level2\BinFile.bin" works exactly as before because it is in scope for both rules. However, the path "C:\OriginSide\Level1\Level2\TextFile.txt" does not match the file pattern for the second rule and so is out of its scope. At this point Pathwinder has already selected for evaluation the origin directory "C:\OriginSide\Level1\Level2" and it will not try any others, so the conclusion is that no rules match and hence no redirection takes place.
+
+Conceptually, the key point of this subsection is that origin directories define scopes of ownership. Filesystem rules with a particular origin directory own all of the possible redirections for that origin directory and its descendents in the filesystem hierarchy. When two filesystem rules with different origin directories have overlapping potential ownership claims, the filesystem rule with the deeper origin directory wins.
 
 ### Same Origin Directories
 
-Text
+Multiple filesystem rules can share the same origin directory. The intention of this feature is that they would be differentiated by their file patterns so that different sets of files and subdirectories could be redirected to separate locations. However, *Pathwinder does not check or attempt to enforce file patterns being non-overlapping or different in any way*. This is left entirely to the user.
+
+Pathwinder follows a specific evaluation order when selecting which rule, from among those that share the same origin directory, it should use to redirect a file operation. Rules are sorted first in descending order based on how many file patterns they define and second in ascending order by their names. This is entirely irrespective of the order in which they appear in a configuration file.
+
+As an example, suppose we define the following four filesystem rules.
+
+```ini
+[FilesystemRule:CatchAll]
+OriginDirectory = C:\AppDir\DataDir
+TargetDirectory = C:\TargetDir\CatchAll
+
+[FilesystemRule:TxtFilesOnly]
+OriginDirectory = C:\AppDir\DataDir
+TargetDirectory = C:\TargetDir\TxtFilesOnly
+FilePattern = *.txt
+RedirectMode = Overlay
+
+[FilesystemRule:BinAndLogFilesOnly]
+OriginDirectory = C:\AppDir\DataDir
+TargetDirectory = C:\TargetDir\BinAndLogFilesOnly
+FilePattern = *.bin
+FilePattern = *.log
+
+[FilesystemRule:ExeFilesOnly]
+OriginDirectory = C:\AppDir\DataDir
+TargetDirectory = C:\TargetDir\ExeFilesOnly
+FilePattern = *.exe
+```
+
+The order in which Pathwinder would evaluate these rules:
+1. BinAndLogFilesOnly
+    - This rule has 2 file patterns
+1. ExeFilesOnly
+    - This rule has 1 file pattern, and its name is alphabetically first among the rules with 1 file pattern
+1. TxtFilesOnly
+    - This rule has 1 file pattern, and its name is alphabetically second among the rules with 1 file pattern
+1. CatchAll
+    - This rule has 0 file patterns
+
+All of the file patterns themselves are non-overlapping, so precedence between all rules except CatchAll has no real effect. However, the scope of CatchAll includes all files in the origin directory, but because it is last in the evaluation order, it only acts on those paths that do not match any of the other three rules.
+
+The same logic applies to determining which files present in the origin directory are visible and accessible to the application. In the example above, TxtFilesOnly uses the "Overlay" as its redirection mode, whereas all of the other rules default to "Simple". Normally, CatchAll would cause all files in the origin directory to be hidden from the application, including those that match the *.txt file pattern. However, because TxtFilesOnly takes precedence over CatchAll, and TxtFilesOnly uses "Overlay" as its redirection mode, any *.txt files really present in the origin directory will be made visible to the application.
