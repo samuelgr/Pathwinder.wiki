@@ -66,8 +66,10 @@ Within a configuration file, a section named "FilesystemRule:*name*" defines a f
 
 Defining a filesystem rule requires that the two directories below be included in a filesystem rule section. Definitions and conceptual explanations for what these directories signify are available on the [Home](https://github.com/samuelgr/Pathwinder/wiki/Home#concepts-and-terminology) page.
 
-- **OriginDirectory**, a string value that identifies the full absolute path of a filesystem rule's *origin directory*.
-- **TargetDirectory**, a string value that identifies the full absolute path of a filesystem rule's *target directory*.
+- **OriginDirectory**, a string value that identifies a filesystem rule's *origin directory*.
+- **TargetDirectory**, a string value that identifies a filesystem rule's *target directory*.
+
+Origin and target directories must both be full and absolute paths beginning with a drive letter, but they can include relative path components such as "." to refer to the current directory and ".." to refer to the parent directory. For example, "C:\\SomeBaseDir\\.\\SomeSubDir\\..\\AnotherSubDir" is allowed because it is an absolute path that includes relative components, but "..\\AnotherDir" is a completely relative path and is not allowed. Entirely relative paths leave some ambiguity as to the base directory, but relative path components are supported to allow the directory hierarchy to be traversed in ways that can be useful. See [Dynamic Reference Resolution](#dynamic-reference-resolution) for more information on how to instruct Pathwinder to determine an approprate base directory automatically and at runtime.
 
 The scope of a filesystem rule can be restricted by supplying one or more file patterns along with it. File names that match any of the file patterns are considered in-scope for the corresponding rule, and all other files are considered out-of-scope. These would be specified using the optional configuration setting below.
 
@@ -233,3 +235,4 @@ Supported domains are as follows.
 Returning to the two motivating examples presented at the beginning of this subsection, it is clearly better to use dynamic references than it is to hard-code a fixed absolute path. Here is how both use cases would be achieved.
 - `%FOLDERID::Documents%\MyAppData` can be used to resolve to the subdirectory "MyAppData" of the current user's "Documents" folder.
 - `%BUILTIN::ExecutableDirectoryName%\DataDirectory` would resolve to the subdirectory "DataDirectory" of the directory in which the currently-running executable is located.
+- `%BUILTIN::ExecutableDirectoryName%\..\DataDirectory` would resolve to the subdirectory "DataDirectory" of the parent of the directory in which the currently-running executable is located.
