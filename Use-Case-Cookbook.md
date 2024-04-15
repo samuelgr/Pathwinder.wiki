@@ -36,6 +36,8 @@ Various examples of configuration files are shown, depending on how the game is 
 
 The subsections that follow show how to achieve this for games that place their data in various locations around the system. All of the example configuration files make heavy use of dynamic reference resolution as an illustration of how it works. **The examples themselves are intended as templates and will most likely require game-specific modifications.**
 
+Note that Pathwinder cannot automatically detect where a game stores its save and configuration data. This information is needed to set up the origin directory paths properly. A good resource that can supply this information for many games is [PCGamingWiki](https://www.pcgamingwiki.com).
+
 #### Separate Folders Beside the Executable
 
 This example configuration file shows the simplest case. It assumes that the game:
