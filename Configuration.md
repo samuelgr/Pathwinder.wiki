@@ -69,7 +69,7 @@ Defining a filesystem rule requires that the two directories below be included i
 - **OriginDirectory**, a string value that identifies a filesystem rule's *origin directory*.
 - **TargetDirectory**, a string value that identifies a filesystem rule's *target directory*.
 
-Origin and target directories must both be full and absolute paths beginning with a drive letter, but they can include relative path components such as "." to refer to the current directory and ".." to refer to the parent directory. For example, "C:\\SomeBaseDir\\.\\SomeSubDir\\..\\AnotherSubDir" is allowed because it is an absolute path that includes relative components, but "..\\AnotherDir" is a completely relative path and is not allowed. Entirely relative paths leave some ambiguity as to the base directory, but relative path components are supported to allow the directory hierarchy to be traversed in ways that can be useful. See [Dynamic Reference Resolution](#dynamic-reference-resolution) for more information on how to instruct Pathwinder to determine an approprate base directory automatically and at runtime.
+Origin and target directories must both be full and absolute paths beginning with a drive letter, but they can include relative path components such as "." to refer to the current directory and ".." to refer to the parent directory. For example, "C:\\SomeBaseDir\\.\\SomeSubDir\\..\\AnotherSubDir" is allowed because it is an absolute path that includes relative components, but "..\\AnotherDir" is a completely relative path and is not allowed. Entirely relative paths leave some ambiguity as to the base directory and are explicitly forbidden, but relative path components are supported to allow the directory hierarchy to be traversed in ways that can be useful. See [Dynamic Reference Resolution](#dynamic-reference-resolution) for more information on how to instruct Pathwinder to determine an approprate base directory automatically and at runtime.
 
 The scope of a filesystem rule can be restricted by supplying one or more file patterns along with it. File names that match any of the file patterns are considered in-scope for the corresponding rule, and all other files are considered out-of-scope. These would be specified using the optional configuration setting below.
 
@@ -92,7 +92,13 @@ Pathwinder supports multiple filesystem rules but imposes constraints so that it
 
 Constraints imposed on **individual filesystem rules**:
 
-- Relative paths are not supported for origin and target directories. This means that they cannot contain a path component that consists entirely of dot ('.') characters.
+- Completely relative paths are not supported for origin and target directories. Paths must begin with a proper drive letter or a dynamic reference that resolves to an absolute path including drive letter.
+    ```ini
+    ; This rule violates a constraint because both origin and target directories are completely relative.
+    [FilesystemRule:ConstraintViolation]
+    OriginDirectory = ..\OriginDir
+    TargetDirectory = TargetDir
+    ```
 - File patterns are intended to be names of files within directories and cannot include subdirectories. Therefore, backslash ('\\') characters are forbidden.
     ```ini
     ; This rule violates a constraint because the file pattern contains forbidden characters.
