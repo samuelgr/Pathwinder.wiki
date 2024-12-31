@@ -175,36 +175,40 @@ Constraints imposed to ensure consistency **between multiple filesystem rules**:
 
     ![Constraint violation because origin directory exists and is a file](images/configuration-constraints-origin-exists-not-directory.svg)
 
-- The immediate parent directory of any rule's origin directory either exists as a real directory or serves as the origin directory for another rule.
-    ```ini
-    ; This set of rules might violate a constraint, based on the real filesystem contents.
-    ; See the images below, in particular the state of C:\TopLevel.
-    ; For this example, C:\TopLevel\Sub1 does not exist in the real filesystem.
-    
-    ; Immediate parent of the origin directory is C:\TopLevel.
-    ; Not the origin directory for any rule and hence must exist as a real directory.
-    [FilesystemRule:Level1]
-    OriginDirectory = C:\TopLevel\Sub1
-    TargetDirectory = C:\TargetDir1
+#### Automatically-Generated Rules
 
-    ; Immediate parent of the origin directory is C:\TopLevel\Sub1,
-    ; which is the origin directory of rule Level1.
-    [FilesystemRule:Level2]
-    OriginDirectory = C:\TopLevel\Sub1\Sub2
-    TargetDirectory = C:\TargetDir2
+In some situations, Pathwinder will automatically generate filesystem rules. The purpose of these automatically-generated rules is to simplify the implementation and enable Pathwinder to present a consistent view of the filesystem to the application.
 
-    ; Immediate parent of the origin directory is C:\TopLevel\Sub1\Sub2,
-    ; which is the origin directory of rule Level2.
-    [FilesystemRule:Level3]
-    OriginDirectory = C:\TopLevel\Sub1\Sub2\Sub3
-    TargetDirectory = C:\TargetDir3
-    ```
+##### Parents of Origin Directories
 
-    ![No constraint violation because the parent of all origin directories are either real directories or the origin directories of other rules.](images/configuration-constraints-origin-parent-exists-is-directory.svg)
+Pathwinder expects that the immediate parent directory of any rule's origin directory either exists as a real directory or serves as the origin directory for another rule. Consider the following example configuration file, and assume that the directory "C:\TopLevel" does not exist.
 
-    ![Constraint violation because the parent of rule Level1's origin directory does not exist and is not the parent directory of another rule.](images/configuration-constraints-origin-parent-does-not-exist.svg)
+```ini
+; Immediate parent of the origin directory is C:\TopLevel\Sub1,
+; which does not exist.
+[FilesystemRule:Level2]
+OriginDirectory = C:\TopLevel\Sub1\Sub2
+TargetDirectory = C:\TargetDir2
+```
 
-    ![Constraint violation because the parent of rule Level1's origin directory exists and is a file.](images/configuration-constraints-origin-parent-exists-not-directory.svg)
+In this situation, Pathwinder is asked to present "C:\TopLevel\Sub1\Sub2" to the application as an illusion, but it is not told to do anything with "C:\TopLevel" or "C:\TopLevel\Sub1" and thus would not know what to do if the application makes requests for those directories. For example, it is not clear what to do if the application asks to enumerate the contents of "C:\TopLevel" or to create the file "C:\TopLevel\File1.txt" (since based on the Pathwinder configuration it does not exist).
+
+Auto-generating additional filesystem rules is how Pathwinder deals with this situation. For the example above, Pathwinder will automatically generate two filesystem rules:
+
+- **Parent of origin directory "C:\TopLevel\Sub1\Sub2"**
+   - Origin directory = "C:\TopLevel\Sub1"
+   - Target directory = (auto-generated unique temporary directory path)
+   - Redirection mode = Simple
+- **Parent of origin directory "C:\TopLevel\Sub1"**
+   - Origin directory = "C:\TopLevel"
+   - Target directory = (auto-generated unique temporary directory path)
+   - Redirection mode = Simple
+
+The resulting view of the filesystem, as seen by the application, is shown in the diagram below.
+
+![Application view of the filesystem with auto-generated rules for parents of the origin directory.](images/configuration-autogen-parent-of-origin-directory.svg)
+
+If we instead assume that "C:\TopLevel" exists as a file or other non-directory type, then Pathwinder will reject the configuration due to a constraint violation while attempting to create one of the auto-generated rules.
 
 ## Dynamic Reference Resolution
 
