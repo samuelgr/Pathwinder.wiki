@@ -18,6 +18,6 @@ This page acts as a "quick start" guide for getting Pathwinder up and running wi
 
 1. Place the Pathwinder DLL, Pathwinder.HookModule.*XX*.dll into the same directory as where Hookshot's DLL file was also placed. For a 32-bit application, *XX* will be 32, and for a 64-bit application, *XX* will be 64.
 
-1. Create or place a configuration file called Pathwinder.ini into the same directory as Pathwinder's DLL file for the desired application. See the [Configuration page](https://github.com/samuelgr/Pathwinder/wiki/Configuration) for more information on what goes into a configuration file.
+1. Create or place a configuration file called Pathwinder.ini into the same directory as Pathwinder's DLL file for the desired application. See the [[Configuration]] page for more information on what goes into a configuration file.
 
 1. Use Hookshot to run the desired application. One way of doing this is to use File Explorer to drag-and-drop the application's executable file on top of Hookshot.XX.exe. Another way is to use [Hookshot Launcher](https://github.com/samuelgr/Hookshot/wiki/Getting-Started#option-1-using-hookshotlauncher).

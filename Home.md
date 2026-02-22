@@ -8,7 +8,7 @@ Pathwinder is implemented as a hook module and needs to be loaded into an applic
 
 A natural question after reading a basic description of Pathwinder's functionality is, "how is this different from something like a symbolic link?"
 
-Pathwinder *can* behave in a way that is similar to using a filesystem link, such as a symbolic link, but that is the [simplest and most basic](https://github.com/samuelgr/Pathwinder/wiki/Mechanics-of-Filesystem-Rules#Entire-Directory-Replacement) way of configuring it. Even then, Pathwinder is different:
+Pathwinder *can* behave in a way that is similar to using a filesystem link, such as a symbolic link, but that is the [[simplest and most basic | Mechanics of Filesystem Rules#Entire-Directory-Replacement]] way of configuring it. Even then, Pathwinder is different:
 
 - On Windows, creating filesystem links generally requires administrative privileges. Pathwinder does not impose this requirement.
     - Windows might demand administrative privileges when writing Pathwinder's configuration file, depending on where it is located.
@@ -26,7 +26,7 @@ Pathwinder additionally offers several features that cannot be replicated by usi
 - Pathwinder supports an "overlay" mode that has the effect of merging the contents of multiple directories so they all appear to be part of the same directory.
     - This is very similar to how an [overlay filesystem works](https://docs.kernel.org/filesystems/overlayfs.html#upper-and-lower), except that Pathwinder is not limited to merging just two directories.
 
-- Unlike filesystem links, which use a fixed origin and target path, Pathwinder determines the origin and target of redirections [dynamically and at run-time](https://github.com/samuelgr/Pathwinder/wiki/Configuration#Dynamic-Reference-Resolution).
+- Unlike filesystem links, which use a fixed origin and target path, Pathwinder determines the origin and target of redirections [[dynamically and at run-time | Configuration#Dynamic-Reference-Resolution]].
     - This means that, if Pathwinder is configured correctly, two different users logged into the same machine could run the same program at the exact same time and Pathwinder would be able to redirect file operations differently for each (such as to their own per-user locations).
 
 ## Key Features

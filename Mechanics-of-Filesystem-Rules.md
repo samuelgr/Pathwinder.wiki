@@ -4,7 +4,7 @@ This page describes in detail how filesystem rules work in Pathwinder, both in i
 
 A single filesystem rule operating alone is powerful in its own right. Depending how it is configured, it can have the effect of presenting an illusionary view of the filesystem that looks like entire directory sub-trees have been introduced or replaced. Just one filesystem rule acting alone is the easiest situation to understand and is a good place to start.
 
-The subsections that follow are example-based and organized roughly in order of increasing complexity. This section's top-level division is based on a filesystem rule's *redirection mode*, which is a [configurable property](https://github.com/samuelgr/Pathwinder/wiki/Configuration#filesystem-rules).
+The subsections that follow are example-based and organized roughly in order of increasing complexity. This section's top-level division is based on a filesystem rule's *redirection mode*, which is a [[configurable property | Configuration#filesystem-rules]].
 
 ### Simple Redirection
 
@@ -185,7 +185,7 @@ File pattern logic works the same way with "Overlay" as the redirection mode as 
 
 Pathwinder configuration files can define multiple rules, and Pathwinder automatically selects and applies the correct rule for any given situation. Each individual rule behaves as described in the [previous section](#single-rule-in-isolation), but there are some behavioral nuances that arise when multiple rules exist simultaneously.
 
-The subsections that follow are example-based and organized roughly in order of increasing complexity. This section's top-level division is based on the relationship between the origin directories of the filesystem rules, either totally unrelated, related by ancestry within the filesystem hierarchy, or exactly the same. Note that Pathwinder [constrains target directories](https://github.com/samuelgr/Pathwinder/wiki/Configuration#constraints) such that they are completely unrelated to one another and to all origin directories, which is why target directories are not explicitly covered in this section.
+The subsections that follow are example-based and organized roughly in order of increasing complexity. This section's top-level division is based on the relationship between the origin directories of the filesystem rules, either totally unrelated, related by ancestry within the filesystem hierarchy, or exactly the same. Note that Pathwinder [[constrains target directories | Configuration#constraints]] such that they are completely unrelated to one another and to all origin directories, which is why target directories are not explicitly covered in this section.
 
 ### Unrelated Origin Directories
 

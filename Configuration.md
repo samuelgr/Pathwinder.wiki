@@ -64,7 +64,7 @@ Variables defined in this section can be hard-coded constants or can include emb
 
 Within a configuration file, a section named "FilesystemRule:*name*" defines a filesystem rule called *name*. The name can be arbitrary, but it must be unique among all filesystem rules in the same configuration file, and it is used for logging to identify which filesystem rule caused Pathwinder to decide to redirect a particular file operation.
 
-Defining a filesystem rule requires that the two directories below be included in a filesystem rule section. Definitions and conceptual explanations for what these directories signify are available on the [Home](https://github.com/samuelgr/Pathwinder/wiki/Home#concepts-and-terminology) page.
+Defining a filesystem rule requires that the two directories below be included in a filesystem rule section. Definitions and conceptual explanations for what these directories signify are available on the [[Home | Home#concepts-and-terminology]] page.
 
 - **OriginDirectory**, a string value that identifies a filesystem rule's *origin directory*.
 - **TargetDirectory**, a string value that identifies a filesystem rule's *target directory*.
@@ -79,7 +79,7 @@ The scope of a filesystem rule can be restricted by supplying one or more file p
 
 File and directory names are case-insensitive. This applies to a filesystem rule's origin directory and target directory as well as all of its file patterns. Filesystem rule names, however, are case-sensitive.
 
-Exactly how files from the target directory are presented in the origin directory, and what this means for files already present in the origin directory, can be customized per filesystem rule. This type of customization would be applied using the configuration setting shown below. Refer to the [Mechanics of Filesystem Rules](https://github.com/samuelgr/Pathwinder/wiki/Mechanics-of-Filesystem-Rules) page for more information on how it works.
+Exactly how files from the target directory are presented in the origin directory, and what this means for files already present in the origin directory, can be customized per filesystem rule. This type of customization would be applied using the configuration setting shown below. Refer to the [[Mechanics of Filesystem Rules]] page for more information on how it works.
 
 - **RedirectMode**, a string value that controls the behavior of the illusion that Pathwinder presents to the application.
    - **Simple** is the default. The in-scope contents of the target directory *completely replace* any in-scope files that already exist in the origin directory. Pathwinder presents to the application all in-scope files in the target directory and hides all in-scope files that already exist in the origin directory.
